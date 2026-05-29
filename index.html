@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宝妈AI助手 V4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--primary:#FF4D6A;--primary-bg:#FFF0F3;--text-1:#1a1a1a;--text-2:#4a4a4a;--text-3:#999;--bg:#F7F8FA;--green:#16A34A;--green-bg:#F0FDF4;--blue:#2563EB;--blue-bg:#EFF6FF;--orange:#FF8C42;--gold:#FFB400;--radius:14px;--shadow:0 2px 12px rgba(0,0,0,0.05);}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;background:var(--bg);max-width:430px;margin:0 auto;min-height:100vh;padding-bottom:20px;}
+
+.app-header{padding:14px 16px;background:white;display:flex;align-items:center;gap:12px;}
+.header-icon{width:38px;height:38px;background:linear-gradient(135deg,#FFB74D,#FF7043);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;flex-shrink:0;}
+.header-icon-top{font-size:9px;color:rgba(255,255,255,0.85);}
+.header-icon-num{font-size:15px;font-weight:800;color:white;margin-top:1px;}
+.header-title{font-size:15px;font-weight:700;color:var(--text-1);}
+.header-sub{font-size:11px;color:var(--text-3);margin-top:2px;}
+
+.timeline-wrap{background:white;padding:2px 16px 14px;}
+.timeline{display:flex;position:relative;overflow-x:auto;scrollbar-width:none;}
+.timeline::-webkit-scrollbar{display:none;}
+.tl-track{display:flex;align-items:flex-start;position:relative;min-width:100%;}
+.tl-line{position:absolute;top:7px;left:24px;right:24px;height:2px;background:#E8E8E8;z-index:0;}
+.tl-line-fill{position:absolute;top:7px;left:24px;height:2px;background:var(--orange);z-index:1;transition:width .3s;}
+.tl-item{flex-shrink:0;display:flex;flex-direction:column;align-items:center;width:48px;cursor:pointer;position:relative;z-index:2;}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:#E0E0E0;transition:all .2s;margin-bottom:6px;}
+.tl-item.passed .tl-dot{background:var(--orange);}
+.tl-item.active .tl-dot{width:14px;height:14px;background:var(--orange);box-shadow:0 0 0 3px rgba(255,140,66,.15);margin-bottom:3px;}
+.tl-label{font-size:11px;color:var(--text-3);white-space:nowrap;}
+.tl-item.active .tl-label{color:var(--orange);font-weight:700;}
+.tl-item.passed .tl-label{color:var(--orange);}
+
+.top-section{margin:8px 12px 8px;background:white;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;padding:14px;}
+.stage-card{padding:10px 14px;background:linear-gradient(135deg,#FFF8F0,#FFEDE6);border-radius:14px;display:flex;align-items:center;gap:10px;}
+.stage-emoji{font-size:28px;flex-shrink:0;}
+.stage-name{font-size:14px;font-weight:700;color:var(--text-1);}
+.stage-sub{font-size:11px;color:var(--text-3);margin-top:2px;}
+.dev-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;}
+.dev-tag{padding:4px 12px;border-radius:16px;font-size:11px;font-weight:600;background:#FFF3E0;color:#E65100;white-space:nowrap;}
+.dev-list{margin-top:14px;}
+.dev-item{display:flex;gap:8px;margin-bottom:10px;}
+.dev-item:last-child{margin-bottom:0;}
+.dev-icon{flex-shrink:0;font-size:15px;margin-top:2px;}
+.dev-cat{font-weight:700;color:var(--text-1);}
+.dev-text{flex:1;font-size:12.5px;color:var(--text-2);line-height:1.65;}
+.dev-text strong{color:var(--text-1);font-weight:700;}
+
+/* ===== 3-tab shopping module ===== */
+.module{margin:0 12px 8px;background:white;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.main-tabs{display:flex;border-bottom:1px solid #f0f0f0;}
+.main-tab{flex:1;text-align:center;padding:13px 0;font-size:13px;color:var(--text-3);cursor:pointer;position:relative;font-weight:500;transition:color .2s;}
+.main-tab.active{color:var(--primary);font-weight:700;}
+.main-tab.active::after{content:'';position:absolute;bottom:-1px;left:20%;right:20%;height:2.5px;background:var(--primary);border-radius:2px;}
+
+.sub-tabs{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto;scrollbar-width:none;}
+.sub-tabs::-webkit-scrollbar{display:none;}
+.sub-tab{flex-shrink:0;padding:6px 14px;font-size:12px;color:var(--text-3);background:var(--bg);border-radius:16px;cursor:pointer;white-space:nowrap;}
+.sub-tab.active{background:var(--primary-bg);color:var(--primary);font-weight:600;}
+
+.product-content{padding:16px;}
+
+.shop-point{font-size:12.5px;color:var(--text-2);line-height:1.65;margin-bottom:14px;padding:10px 14px;background:var(--bg);border-radius:10px;}
+
+.compare-wrap{margin-bottom:14px;overflow-x:auto;scrollbar-width:none;border-radius:10px;border:1px solid #f0f0f0;}
+.compare-wrap::-webkit-scrollbar{display:none;}
+.compare-table{width:100%;border-collapse:collapse;font-size:11px;min-width:340px;}
+.compare-table th{padding:10px 8px;background:#F9FAFB;color:var(--text-3);font-weight:500;text-align:center;border-bottom:1px solid #f0f0f0;}
+.compare-table td{padding:9px 8px;text-align:center;color:var(--text-2);border-bottom:1px solid #f5f5f5;}
+.compare-table tr:last-child td{border-bottom:none;}
+.compare-table .col-rec{background:var(--primary-bg);}
+.compare-table .col-rec-header{background:var(--primary-bg);color:var(--primary);font-weight:700;position:relative;}
+.ai-badge{position:absolute;top:-1px;right:2px;background:var(--primary);color:white;font-size:8px;padding:1px 4px;border-radius:4px;font-weight:600;}
+.compare-table .win{color:var(--green);font-weight:600;}
+.compare-table .col-name{text-align:left;color:var(--text-1);font-weight:500;}
+.compare-table .row-price td{font-weight:600;color:var(--text-1);border-top:1px solid #eee;background:#FAFAFA;}
+.compare-table .row-price .col-rec{background:#FFF0F3;}
+.star-row td{color:var(--gold)!important;font-size:12px;letter-spacing:1px;}
+.star-row .col-rec{color:var(--gold)!important;}
+
+.rec-summary{font-size:12.5px;color:var(--text-2);line-height:1.7;padding:12px 14px;background:var(--green-bg);border-radius:10px;margin-bottom:16px;border-left:3px solid var(--green);}
+.rec-summary strong{color:var(--green);}
+
+.products-scroll{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 0 12px;}
+.products-scroll::-webkit-scrollbar{display:none;}
+.p-card{flex-shrink:0;width:110px;background:#F9FAFB;border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;position:relative;}
+.p-card.featured{width:130px;background:var(--primary-bg);border:1.5px solid var(--primary);padding:12px 10px;}
+.p-card-badge{position:absolute;top:6px;right:6px;background:var(--primary);color:white;font-size:8px;padding:2px 5px;border-radius:4px;font-weight:600;}
+.p-card-img{width:48px;height:48px;border-radius:10px;background:white;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:6px;}
+.p-card.featured .p-card-img{width:56px;height:56px;font-size:26px;}
+.p-card-name{font-size:10px;font-weight:600;color:var(--text-1);text-align:center;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;}
+.p-card-tags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-bottom:8px;min-height:20px;}
+.p-tag{font-size:9px;padding:2px 5px;border-radius:4px;white-space:nowrap;}
+.p-tag.green{background:#ECFDF5;color:var(--green);}
+.p-tag.blue{background:#EFF6FF;color:var(--blue);}
+.p-tag.orange{background:#FFF7ED;color:var(--orange);}
+.p-tag.pink{background:var(--primary-bg);color:var(--primary);}
+.p-card-buy{padding:5px 12px;border-radius:10px;font-size:10px;cursor:pointer;white-space:nowrap;border:none;}
+.p-card .p-card-buy{background:white;border:1px solid var(--primary);color:var(--primary);}
+.p-card.featured .p-card-buy{background:linear-gradient(135deg,var(--primary),#FF6B8A);color:white;}
+
+/* Avoid tab */
+.avoid-section{padding:16px;}
+.avoid-card{padding:14px;background:#FEF2F2;border-radius:12px;margin-bottom:10px;border-left:3px solid #FECACA;}
+.avoid-card:last-child{margin-bottom:0;}
+.avoid-card-header{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.avoid-card-icon{font-size:16px;}
+.avoid-card-name{font-size:13px;font-weight:700;color:#DC2626;}
+.avoid-card-text{font-size:12px;color:var(--text-2);line-height:1.7;}
+.avoid-card-text strong{color:#DC2626;font-weight:600;}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-icon"><span class="header-icon-top">📅</span><span class="header-icon-num">17</span></div>
+  <div class="header-info">
+    <div class="header-title">宝宝月龄发育</div>
+    <div class="header-sub">了解宝宝当前阶段的发育特点，帮你做出更合适的选择</div>
+  </div>
+</div>
+<div class="timeline-wrap"><div class="timeline" id="timeline"></div></div>
+<div class="top-section" id="topSection"></div>
+<div class="module" id="shopModule"></div>
+
+<script>
+const MONTHS=[
+  {label:'出生',period:'小小人儿驾到',emoji:'👶',sub:'0-1个月·世界你好呀',stageIdx:0,
+   tags:['吃了就睡','小胃大挑战','脐带护理','黑白世界'],
+   dev:[
+     {icon:'💤',cat:'睡眠',text:'新生儿每天睡眠约16-18小时，昼夜节律尚未建立，属于正常现象。适当使用<strong>襁褓睡袋</strong>可以模拟子宫环境，帮助宝宝获得更好的安全感'},
+     {icon:'🍼',cat:'喂养',text:'新生儿胃容量很小，单次摄入约30-60ml，需要少量多次喂养。如果母乳不足，可以准备<strong>防胀气奶瓶</strong>配合<strong>配方奶粉</strong>进行混合喂养'},
+     {icon:'🩹',cat:'脐带',text:'脐带残端通常在7-14天内自然脱落，期间需保持干燥清洁，避免沾水和人为剥离。洗澡时可以使用<strong>护脐贴</strong>做好防水保护'},
+     {icon:'👀',cat:'视觉',text:'新生儿视觉发育初期，仅能看清20-30cm内的物体，对黑白色对比最敏感。可以在床边放置<strong>黑白卡</strong>，帮助刺激早期视觉发育'}
+   ]},
+  {label:'1月',period:'努力抬头的小奶狗',emoji:'🐶',sub:'1-2个月·努力认妈妈',stageIdx:0,
+   tags:['小乌龟抬头','吐奶日常','傍晚哭闹','认脸脸啦'],
+   dev:[
+     {icon:'🐢',cat:'抬头',text:'这个阶段宝宝趴着时能短暂抬头几秒，是颈部肌肉发育的正常表现。适当的俯趴练习配合<strong>健身架</strong>悬挂件，可以激发宝宝主动抬头的兴趣'},
+     {icon:'🍼',cat:'吐奶',text:'奶量增加到约120ml，但由于贲门括约肌尚未发育成熟，吐奶比较常见。喂奶后注意拍嗝，必要时可以借助<strong>防吐奶斜坡枕</strong>缓解'},
+     {icon:'😢',cat:'肠绞痛',text:'如果宝宝每天固定时段出现规律性哭闹，多为肠绞痛的表现，通常在3-4个月后自行缓解。补充<strong>益生菌</strong>（罗伊氏乳杆菌DSM17938）有助于改善'},
+     {icon:'👀',cat:'社交',text:'宝宝开始注视人脸，这是早期社交能力发展的信号。多与宝宝进行面对面互动和对视，也可以借助<strong>彩色卡片</strong>进一步锻炼追视能力'}
+   ]},
+  {label:'2月',period:'社牛宝宝养成中',emoji:'😆',sub:'2-3个月·笑得停不下来',stageIdx:0,
+   tags:['笑出声啦','发现小手','口水冒了','奶量见长'],
+   dev:[
+     {icon:'😄',cat:'微笑',text:'这个月龄出现的笑容已经是真正的社交性微笑，不是早期的反射动作。家长的积极回应可以促进宝宝情感和社交能力的发展'},
+     {icon:'✋',cat:'手部',text:'宝宝开始注意到自己的双手，会盯着看或放入口中，这是手眼协调发育的起点。<strong>健身架</strong>悬挂物可以激发宝宝主动伸手抓握的意愿'},
+     {icon:'💧',cat:'口水',text:'唾液腺开始活跃，口水量有所增加，但吞咽功能尚未完善。日常可以使用<strong>口水巾</strong>保持颈部干燥，预防口水疹的发生'},
+     {icon:'🍼',cat:'喂养',text:'奶量逐步增加到120-150ml，喂奶间隔延长至3-4小时左右，宝宝的作息开始趋向规律，属于正常的发育进程'}
+   ]},
+  {label:'3月',period:'嘴巴探险家',emoji:'👅',sub:'3-4个月·啥都往嘴里塞',stageIdx:0,
+   tags:['万物皆可啃','翻身萌芽','口水哗哗','奶量稳了'],
+   dev:[
+     {icon:'👄',cat:'口欲期',text:'宝宝进入口欲期，通过嘴巴探索世界是这个阶段重要的认知方式，不需要刻意阻止。可以提供安全的<strong>牙胶</strong>满足啃咬需求，同时避免接触不安全物品'},
+     {icon:'🤸',cat:'翻身',text:'部分宝宝在这个月龄开始出现翻身迹象，颈部和躯干力量在逐步增强。建议铺好<strong>爬行垫</strong>，提供安全的活动空间让宝宝自由练习'},
+     {icon:'💧',cat:'口水',text:'口水分泌明显增多，一天可能需要更换5-6次口水巾。建议准备足够数量的<strong>纱布口水巾</strong>轮换使用，及时擦干保持皮肤清洁，预防口水疹'},
+     {icon:'🍼',cat:'喂养',text:'单次奶量稳定在150-180ml，喂养间隔趋于规律。这个阶段不需要额外补水，母乳或配方奶中的水分已经能满足宝宝的日常需求'}
+   ]},
+  {label:'4月',period:'咕噜咕噜翻',emoji:'🔄',sub:'4-5个月·一言不合就翻身',stageIdx:1,
+   tags:['咕噜翻身','夜醒回来','冒牙尖了','馋嘴预警'],
+   dev:[
+     {icon:'🤸',cat:'翻身',text:'大部分宝宝在这个阶段学会翻身，动作可能比较突然。需要注意居家安全防护，建议铺好<strong>爬行垫</strong>并在家具尖角处安装<strong>防撞条</strong>'},
+     {icon:'💤',cat:'睡眠',text:'4个月左右可能出现睡眠倒退期，表现为夜醒增多，这是睡眠模式成熟的正常过程。通常1-2周会自行恢复，<strong>白噪音机</strong>有助于帮助宝宝重新入睡'},
+     {icon:'🦷',cat:'出牙',text:'部分宝宝开始出现出牙征兆：牙龈发白、口水增多、啃咬需求增加。冷藏后的<strong>牙胶</strong>可以有效缓解牙龈的肿胀不适感'},
+     {icon:'🍽',cat:'辅食准备',text:'宝宝可能开始对大人的食物表现出兴趣，但建议满6个月再正式添加辅食。这个阶段可以提前准备<strong>辅食机</strong>等工具'}
+   ]},
+  {label:'5月',period:'我也要吃饭',emoji:'🤤',sub:'5-6个月·看你吃饭急死了',stageIdx:1,
+   tags:['辅食倒计时','会坐一会','开始认生','长牙护理'],
+   dev:[
+     {icon:'🍽',cat:'辅食准备',text:'宝宝对食物的兴趣越来越明显，辅食添加进入倒计时阶段。可以开始准备<strong>辅食碗勺</strong>和<strong>辅食机</strong>等餐具工具，为满6个月添加辅食做好准备'},
+     {icon:'🏋',cat:'坐立',text:'在辅助下可以短暂维持坐姿，手部精细动作也在进步。随着活动能力增强，可以用<strong>围栏</strong>围出一个安全的活动区域'},
+     {icon:'😢',cat:'认生',text:'宝宝开始表现出对陌生人的警觉，这是认知发展的正常里程碑，说明宝宝已经能够区分熟悉的人和陌生人，不需要特别担心'},
+     {icon:'🦷',cat:'口腔护理',text:'出牙期间宝宝可能出现低热、烦躁、睡眠不安等表现，属于正常反应。牙齿萌出后建议开始使用<strong>指套牙刷</strong>进行日常口腔清洁'}
+   ]},
+  {label:'6月',period:'干饭人正式上线',emoji:'🥣',sub:'6-7个月·人生第一口饭',stageIdx:2,
+   tags:['正式开饭','匍匐爬爬','第一颗牙','因果get'],
+   dev:[
+     {icon:'🥣',cat:'辅食',text:'满6个月可以正式开始添加辅食。第一口推荐<strong>高铁米粉</strong>，因为此时体内铁储备基本耗尽，需要通过辅食补充，从少量开始逐步增加'},
+     {icon:'🐛',cat:'爬行',text:'宝宝独坐比较稳了，开始出现匍匐前进的动作，活动范围明显扩大。建议在柜门和抽屉安装<strong>安全锁</strong>，做好全屋安全防护'},
+     {icon:'🦷',cat:'口腔护理',text:'第一颗乳牙通常在这个时期萌出，从此需要开始每日口腔清洁。推荐使用<strong>指套牙刷</strong>轻柔擦拭，同时可以用<strong>学饮杯</strong>开始练习喝水'},
+     {icon:'🧠',cat:'认知',text:'宝宝开始理解简单的因果关系，比如按下按钮会发出声音。<strong>互动翻翻书</strong>等有反馈机制的玩具可以促进这方面的认知发展'}
+   ]},
+  {label:'7月',period:'人形小坦克',emoji:'🚜',sub:'7-8个月·满地找东西啃',stageIdx:2,
+   tags:['爬行加速','加蛋加肉','捏小东西','躲猫猫'],
+   dev:[
+     {icon:'🏎',cat:'爬行',text:'从匍匐爬逐渐过渡到手膝爬行，移动速度明显加快。活动范围进一步扩大，<strong>爬行垫</strong>的面积需要相应增加，确保足够的安全活动空间'},
+     {icon:'🍖',cat:'辅食进阶',text:'可以逐步引入蛋黄、肉泥等食材，食物质地从泥糊向颗粒过渡。这个阶段可以开始使用<strong>短柄弯角辅食勺</strong>，鼓励宝宝练习自主进食'},
+     {icon:'✋',cat:'精细动作',text:'拇指与食指的对捏动作开始出现，宝宝会注意到地面上的细小物品。建议用<strong>安全锁</strong>锁好抽屉柜门，避免宝宝接触到不安全的小物件'},
+     {icon:'🙈',cat:'认知',text:'宝宝开始理解"物体恒存"的概念，知道被遮挡的东西并没有消失。多陪宝宝玩躲猫猫的游戏，有助于建立安全感和认知能力的发展'}
+   ]},
+  {label:'8月',period:'站起来看世界',emoji:'🧍',sub:'8-9个月·扶着啥都想站',stageIdx:2,
+   tags:['扶站成功','手指食物','模仿大师','防摔防撞'],
+   dev:[
+     {icon:'🧍',cat:'扶站',text:'宝宝开始尝试扶着家具站立，下肢力量在快速发展。站立初期稳定性不足容易摔倒，建议在家具边缘安装<strong>防撞条</strong>做好保护'},
+     {icon:'🥕',cat:'手指食物',text:'可以提供软烂的条状食物让宝宝自己抓握进食，锻炼咀嚼能力和手眼协调。食物大小以宝宝手指粗细为参考，确保容易抓握且不易噎到'},
+     {icon:'🪞',cat:'模仿',text:'宝宝的模仿能力在这个阶段快速发展，会主动模仿大人的动作和表情。<strong>互动早教玩具</strong>可以提供更多模仿学习的机会，促进认知和社交发展'},
+     {icon:'🔒',cat:'安全',text:'扶站之后柜门和抽屉都在宝宝的活动范围内，需要全面升级居家安全措施。<strong>磁力安全锁</strong>配合家具防倒固定器可以有效降低意外风险'}
+   ]},
+  {label:'9月',period:'摇摇晃晃小冒险家',emoji:'🦸',sub:'9-10个月·扶着墙到处窜',stageIdx:2,
+   tags:['扶走几步','三餐规律','叫妈妈了','安全升级'],
+   dev:[
+     {icon:'🚶',cat:'扶走',text:'宝宝开始扶着家具横向移动，偶尔可以短暂独站。这是学步的前奏，但不建议过早穿<strong>学步鞋</strong>，等独立行走稳定后再考虑'},
+     {icon:'🍱',cat:'饮食',text:'辅食逐步过渡到一日三餐的节奏，同时保持每日600-800ml奶量。日常饮水可以通过<strong>学饮杯</strong>来完成，帮助宝宝养成自主喝水的习惯'},
+     {icon:'💬',cat:'语言',text:'宝宝开始发出"妈妈""爸爸"等有意义的音节，语言理解能力也在快速发展。多和宝宝交流互动，每天进行<strong>绘本</strong>共读，有助于语言能力的积累'},
+     {icon:'🔒',cat:'安全',text:'随着活动能力增强和好奇心增大，居家安全需要做到全面覆盖。<strong>插座保护盖</strong>、安全门栏、<strong>防撞角</strong>等防护用品建议全部到位'}
+   ]}
+];
+
+const DATA={stages:[
+{id:1,label:'0-3个月',
+ mustProducts:[
+  {name:'奶粉',guide:'选奶粉可以重点关注两个指标：乳铁蛋白和OPO。乳铁蛋白≥300mg有助于提升免疫力，OPO≥3.5g可以减少便秘的概率，满足这两点的配方整体比较放心。',
+   compare:{headers:['选购要点','飞鹤星飞帆A2','爱他美卓萃','合生元派星'],recIndex:1,
+     stars:[5,3,4],
+     rows:[['乳铁蛋白','450mg ✓','未标注','300mg'],['OPO含量','4.2g ✓','3.2g','3.6g'],['乳糖占比','95% ✓','92%','93%'],['蔗糖/香精','无 ✓','无 ✓','无 ✓']],
+     priceRow:['价格(800g)','¥328','¥389','¥358']},
+   recSummary:'你之前购买过飞鹤，宝宝喝习惯的话一般不建议频繁更换。<strong>星飞帆A2</strong>乳铁蛋白含量450mg在三款中最高，OPO也比较突出，价格反而是最低的，综合来看性价比不错。',
+   cards:[{name:'飞鹤星飞帆A2',img:'🍼',tags:[{text:'乳铁蛋白最高',type:'green'},{text:'曾购买品牌',type:'orange'},{text:'性价比优',type:'blue'}],featured:true},{name:'爱他美卓萃',img:'🍼',tags:[{text:'欧洲配方',type:'blue'},{text:'口碑好',type:'green'}],featured:false},{name:'合生元派星',img:'🍼',tags:[{text:'乳铁达标',type:'green'},{text:'OPO达标',type:'blue'}],featured:false}]},
+  {name:'纸尿裤',guide:'新生儿皮肤屏障比较薄，纸尿裤建议选pH5.5弱酸性表层的，对皮肤更友好。透气性也很重要，闷汗容易引发红屁屁。NB码用量不大，大概3周左右就会换到S码。',
+   compare:{headers:['选购要点','帮宝适一级帮','花王妙而舒','好奇铂金装'],recIndex:1,
+     stars:[5,3,3],
+     rows:[['弱酸性表层','pH5.5 ✓','pH6.0','pH5.8'],['透气性','3D透气 ✓','普通透气','微孔透气'],['吸收时长','12h干爽 ✓','10h','10h'],['柔软面层','日本进口 ✓','棉柔','丝柔']],
+     priceRow:['价格','¥2.2/片','¥2.5/片','¥1.9/片']},
+   recSummary:'<strong>帮宝适一级帮</strong>在弱酸性方面做得比较好，3D透气设计12小时不闷，单片价格也比较合理。你之前买的花王也不错，弱酸性稍弱一些，可以根据宝宝实际使用情况来选择。',
+   cards:[{name:'帮宝适一级帮',img:'🧷',tags:[{text:'pH5.5弱酸性',type:'green'},{text:'12h干爽',type:'blue'},{text:'性价比高',type:'orange'}],featured:true},{name:'花王妙而舒',img:'🧷',tags:[{text:'日本老牌',type:'blue'},{text:'曾购买',type:'orange'}],featured:false},{name:'好奇铂金装',img:'🧷',tags:[{text:'最便宜',type:'orange'},{text:'够用',type:'green'}],featured:false}]},
+  {name:'牙胶',guide:'宝宝进入口欲期后，流口水、爱啃手是常态。牙胶可以满足啃咬需求，同时缓解出牙不适。推荐选择食品级硅胶材质的，球形设计方便小手抓握，材质安全是首要考虑。',
+   compare:{headers:['选购要点','曼哈顿球','香蕉宝宝','babycare牙胶'],recIndex:1,
+     stars:[5,3,2],
+     rows:[['材质认证','FDA+EN71 ✓','FDA','EN71'],['抓握难度','球形超易抓 ✓','棒形一般','环形一般'],['啃咬触感','多触感纹路 ✓','光滑单一','2种纹路'],['消毒方式','蒸煮/紫外线 ✓','可蒸煮','不可蒸煮']],
+     priceRow:['价格','¥89','¥59','¥45']},
+   recSummary:'<strong>曼哈顿球</strong>设计比较巧妙，360度都方便小手抓握，不容易掉。多纹路的触感可以满足宝宝的啃咬需求，FDA和EN71双认证，材质安全方面比较放心。',
+   cards:[{name:'曼哈顿球',img:'🟡',tags:[{text:'超易抓握',type:'green'},{text:'多触感',type:'blue'},{text:'可蒸煮',type:'orange'}],featured:true},{name:'香蕉宝宝',img:'🍌',tags:[{text:'造型可爱',type:'orange'},{text:'轻便',type:'blue'}],featured:false},{name:'babycare',img:'🟣',tags:[{text:'最便宜',type:'orange'},{text:'关注过',type:'pink'}],featured:false}]}
+ ],
+ optProducts:[
+  {name:'益生菌',guide:'如果宝宝有肠绞痛的情况可以考虑，没有的话不需要常规补充。推荐认准罗伊氏乳杆菌DSM17938这个菌株，临床研究比较充分，崔玉涛医生也有推荐过。',
+   compare:{headers:['选购要点','BioGaia罗伊氏','康萃乐','合生元'],recIndex:1,
+     stars:[5,3,2],
+     rows:[['菌株','DSM17938 ✓','BB-12','瑞士乳杆菌'],['剂型','滴剂 ✓','滴剂','粉剂'],['活菌量','1亿/滴 ✓','1亿/滴','50亿/袋'],['添加剂','仅葵花籽油 ✓','含糖','含淀粉']],
+     priceRow:['价格','¥298','¥228','¥168']},
+   recSummary:'如果宝宝傍晚有规律性哭闹，大概率是肠绞痛。<strong>BioGaia</strong>是比较多儿科医生推荐的品牌，滴剂形式喂起来方便，成分也比较干净，只有葵花籽油作为辅料。没有肠绞痛的话不需要购买。',
+   cards:[{name:'BioGaia罗伊氏',img:'💧',tags:[{text:'崔玉涛推荐',type:'green'},{text:'无添加',type:'blue'}],featured:true},{name:'康萃乐',img:'💧',tags:[{text:'含少量糖',type:'pink'},{text:'滴剂',type:'blue'}],featured:false},{name:'合生元',img:'💧',tags:[{text:'活菌量高',type:'green'},{text:'粉剂',type:'orange'}],featured:false}]},
+  {name:'口水巾',guide:'2-3个月的宝宝口水会开始增多，口水巾属于消耗品，一天可能要换5-6条。推荐选择6层纱布材质的，吸水性比较强，认准A类婴幼儿标准，建议备12条左右轮换使用。',
+   compare:{headers:['选购要点','童泰6层纱布','全棉时代','良良竹纤维'],recIndex:1,
+     stars:[5,3,3],
+     rows:[['层数','6层 ✓','4层','4层'],['吸水倍率','3倍 ✓','2倍','2倍'],['标准','A类 ✓','A类 ✓','A类 ✓'],['材质','纯棉 ✓','纯棉','竹纤维']],
+     priceRow:['单条价','¥6.5','¥9.8','¥8.2']},
+   recSummary:'<strong>童泰6层纱布</strong>吸水倍率是普通口水巾的3倍，单条价格6块5，性价比比较突出。和全棉时代相比吸水效果接近但价格低不少，适合大量囤货。',
+   cards:[{name:'童泰6层纱布',img:'🧣',tags:[{text:'6层吸水王',type:'green'},{text:'性价比高',type:'orange'}],featured:true},{name:'全棉时代',img:'🧣',tags:[{text:'品牌好',type:'blue'},{text:'偏贵',type:'pink'}],featured:false},{name:'良良竹纤维',img:'🧣',tags:[{text:'夏天凉爽',type:'green'}],featured:false}]},
+  {name:'健身架',guide:'健身架不仅能锻炼宝宝的腿部力量，悬挂的挂件还能促进手眼协调和抓握能力发育。很多健身架带有音乐反馈，可以玩比较久，也是解放爸妈双手的好帮手。',
+   compare:{headers:['选购要点','费雪海洋球','babycare','谷雨'],recIndex:1,
+     stars:[5,3,2],
+     rows:[['音乐反馈','有 ✓','有','有'],['躺坐两用','是 ✓','否','否'],['挂件数','5个可调 ✓','4个','3个'],['材质','ABS+布 ✓','ABS','塑料']],
+     priceRow:['价格','¥259','¥199','¥149']},
+   recSummary:'<strong>费雪海洋球</strong>支持躺和坐两种姿势玩耍，使用周期可以从出生延续到6个月左右。5个挂件位置可以调节，保持新鲜感不容易玩腻，踢腿触发音乐的设计对宝宝吸引力比较强。',
+   cards:[{name:'费雪海洋球',img:'🎪',tags:[{text:'躺坐两用',type:'green'},{text:'用到6月',type:'blue'}],featured:true},{name:'babycare',img:'🎪',tags:[{text:'性价比',type:'orange'}],featured:false},{name:'谷雨',img:'🎪',tags:[{text:'最便宜',type:'orange'}],featured:false}]}
+ ],
+ avoidItems:[
+   {icon:'🚫',name:'定型枕',text:'3个月前<strong>不需要使用任何枕头</strong>。这个阶段宝宝脊柱呈C型，使用枕头反而可能增加窒息风险。如果头型偏了，可以通过多趴、调整睡觉方向来改善。'},
+   {icon:'🚫',name:'学步车/学步带',text:'这个阶段宝宝的骨骼和肌肉还没有发育到可以站立的程度，<strong>过早负重站立可能影响腿型和脊柱发育</strong>，建议至少等到10个月以后再考虑。'},
+   {icon:'🚫',name:'辅食/果汁',text:'世界卫生组织建议<strong>满6个月再添加辅食</strong>，过早添加会增加消化系统负担。纯母乳或配方奶在这个阶段可以提供足够的营养。'},
+   {icon:'🚫',name:'含荧光剂的衣物',text:'新生儿皮肤屏障尚未发育完善，贴身衣物和用品建议<strong>选择A类婴幼儿标准</strong>的产品，荧光剂等化学物质容易刺激皮肤引发过敏反应。'}
+ ]
+},
+{id:2,label:'4-6个月',
+ mustProducts:[
+  {name:'爬行垫',guide:'会翻身之后宝宝在地面活动的时间会增多，需要一张安全的垫子。厚度建议选2cm以上的，高密度回弹好，买之前可以看一下甲酰胺检测报告，未检出的比较安心。',
+   compare:{headers:['选购要点','Parklon帕克伦','babycare','曼龙'],recIndex:1,
+     stars:[5,3,3],
+     rows:[['材质','PVC无毒 ✓','XPE','XPE'],['厚度','2cm ✓','1.5cm','2cm'],['甲酰胺','未检出 ✓','达标','达标'],['回弹性','高密度 ✓','中等','中等']],
+     priceRow:['价格','¥399','¥259','¥329']},
+   recSummary:'<strong>帕克伦</strong>的甲酰胺检测结果是未检出，安全性比较突出。2cm高密度PVC回弹好，宝宝翻身脸朝下时也有足够缓冲。使用周期比较长，从翻身一直到学走路都可以用。',
+   cards:[{name:'Parklon帕克伦',img:'🟩',tags:[{text:'甲酰胺未检出',type:'green'},{text:'2cm厚',type:'blue'},{text:'高密度',type:'orange'}],featured:true},{name:'babycare',img:'🟩',tags:[{text:'搜索过',type:'pink'},{text:'性价比',type:'orange'}],featured:false},{name:'曼龙',img:'🟩',tags:[{text:'厚度达标',type:'green'},{text:'中等回弹',type:'blue'}],featured:false}]},
+  {name:'婴儿车',guide:'4个月左右颈部力量基本够了，可以开始带宝宝出门。推车建议选6kg以内的轻便款，单手可折叠的带娃出门比较方便。靠背角度要能调到180°平躺，小月龄外出时可以当移动小床。',
+   compare:{headers:['选购要点','好孩子蜂鸟','YUYU伞车','Joie巧儿宜'],recIndex:1,
+     stars:[5,3,4],
+     rows:[['靠背角度','95°-180° ✓','100°-170°','100°-175°'],['车身重量','5.9kg ✓','6.5kg','7.8kg'],['折叠方式','单手一键 ✓','两步折叠','一键'],['避震系统','四轮独立 ✓','前轮弹簧','双轮']],
+     priceRow:['价格','¥699','¥459','¥899']},
+   recSummary:'<strong>好孩子蜂鸟</strong>重量5.9kg，单手可以折叠放进后备箱。180°全平躺适合小月龄宝宝外出，四轮独立避震在路况不好的时候也比较稳。如果经常一个人带娃出门，轻便和折叠方便会是比较重要的考量。',
+   cards:[{name:'好孩子蜂鸟',img:'🚗',tags:[{text:'5.9kg超轻',type:'green'},{text:'单手折叠',type:'blue'},{text:'全平躺',type:'orange'}],featured:true},{name:'YUYU伞车',img:'🚗',tags:[{text:'最便宜',type:'orange'},{text:'轻便',type:'blue'}],featured:false},{name:'Joie巧儿宜',img:'🚗',tags:[{text:'品质好',type:'green'},{text:'偏重',type:'pink'}],featured:false}]},
+  {name:'辅食机',guide:'接近6个月可以开始准备辅食装备了。蒸煮搅一体的比较省事，一台机器完成食材处理。选购时注意零件是否可拆卸清洗，不能拆的容易有卫生死角。',
+   compare:{headers:['选购要点','babycare辅食机','小熊','美的'],recIndex:1,
+     stars:[5,3,2],
+     rows:[['功能','蒸煮搅一体 ✓','蒸煮搅','仅搅拌'],['容量','250ml ✓','300ml','200ml'],['清洗','可拆卸 ✓','可拆卸','不可拆'],['噪音','45dB ✓','55dB','60dB']],
+     priceRow:['价格','¥299','¥199','¥149']},
+   recSummary:'你之前购买过babycare的产品，品控方面比较熟悉。<strong>babycare辅食机</strong>蒸煮搅一体，噪音45dB相对安静，不容易吵到宝宝。零件都可以拆卸清洗，卫生方面比较好打理。',
+   cards:[{name:'babycare辅食机',img:'🫕',tags:[{text:'蒸煮搅一体',type:'green'},{text:'曾购买品牌',type:'orange'},{text:'静音',type:'blue'}],featured:true},{name:'小熊',img:'🫕',tags:[{text:'便宜能用',type:'orange'},{text:'噪音大',type:'pink'}],featured:false},{name:'美的',img:'🫕',tags:[{text:'最便宜',type:'orange'},{text:'只能搅',type:'pink'}],featured:false}]}
+ ],
+ optProducts:[
+  {name:'防撞条',guide:'翻身之后宝宝磕碰的概率会增加，家里有尖角的家具建议贴上防撞条。选择NBR材质、厚度10mm以上的就可以，3M胶的粘性比较牢固，不容易被扯掉。',
+   compare:{headers:['选购要点','棒棒猪','babycare','贝得力'],recIndex:1,
+     stars:[5,2,3],
+     rows:[['材质','NBR高密度 ✓','EVA','NBR'],['粘性','3M胶 ✓','普通胶','3M胶'],['厚度','12mm ✓','8mm','10mm'],['套装','L+I型12个 ✓','仅L型8个','L型10个']],
+     priceRow:['价格','¥29','¥19','¥25']},
+   recSummary:'<strong>棒棒猪</strong>12mm厚度加上3M胶，粘性比较可靠。L+I型配12个，基本可以覆盖全屋需要保护的尖角位置，价格也很实惠。',
+   cards:[{name:'棒棒猪',img:'🔶',tags:[{text:'12mm厚',type:'green'},{text:'3M胶',type:'blue'}],featured:true},{name:'babycare',img:'🔶',tags:[{text:'偏薄8mm',type:'pink'}],featured:false},{name:'贝得力',img:'🔶',tags:[{text:'只有L型',type:'pink'}],featured:false}]},
+  {name:'围栏',guide:'宝宝活动范围变大之后，可以考虑围一个相对安全的活动区域。高度建议65cm以上不容易翻出来，底部要稳不容易被推倒，可扩展的款式后续还能继续使用。',
+   compare:{headers:['选购要点','曼龙围栏','babycare','澳乐'],recIndex:1,
+     stars:[5,3,2],
+     rows:[['高度','66cm ✓','65cm','63cm'],['材质','HDPE无毒 ✓','HDPE','PP'],['防滑','吸盘底 ✓','硅胶垫','无'],['可扩展','是 ✓','固定','是']],
+     priceRow:['价格/12片','¥399','¥349','¥279']},
+   recSummary:'<strong>曼龙围栏</strong>高度66cm，后面宝宝学站了也不容易翻出去。吸盘底比较稳固不容易被推倒，支持拼接扩展，从翻身期到学走路都可以使用，使用周期比较长。',
+   cards:[{name:'曼龙围栏',img:'🏠',tags:[{text:'66cm高',type:'green'},{text:'可扩展',type:'blue'}],featured:true},{name:'babycare',img:'🏠',tags:[{text:'固定尺寸',type:'pink'}],featured:false},{name:'澳乐',img:'🏠',tags:[{text:'便宜',type:'orange'},{text:'无防滑',type:'pink'}],featured:false}]},
+  {name:'安抚玩具',guide:'柔软的安抚巾或玩偶可以给宝宝带来安全感，对学习自主入睡也有帮助。选择材质安全、不易掉毛的款式，建议买两个一样的方便换洗。',
+   compare:{headers:['选购要点','jellycat邦尼兔','comforter安抚巾','Fisher-Price'],recIndex:1,
+     stars:[5,4,2],
+     rows:[['柔软度','极柔 ✓','柔软','中等'],['可机洗','是 ✓','是 ✓','否'],['安全性','无小零件 ✓','无小零件 ✓','有纽扣眼']],
+     priceRow:['价格','¥159','¥89','¥69']},
+   recSummary:'<strong>jellycat邦尼兔</strong>手感非常柔软，很多宝宝一摸就很喜欢。可以机洗方便打理，建议买两个一样的轮换使用，避免清洗时宝宝找不到安抚物。',
+   cards:[{name:'jellycat邦尼兔',img:'🐰',tags:[{text:'极柔',type:'green'},{text:'可机洗',type:'blue'}],featured:true},{name:'comforter',img:'🐰',tags:[{text:'便宜',type:'orange'}],featured:false},{name:'Fisher-Price',img:'🐰',tags:[{text:'有纽扣风险',type:'pink'}],featured:false}]}
+ ],
+ avoidItems:[
+   {icon:'🚫',name:'辅食（6个月前）',text:'虽然宝宝可能已经对食物表现出兴趣，但<strong>建议满6个月再添加辅食</strong>。消化系统还没有完全发育好，过早添加可能增加过敏风险。'},
+   {icon:'🚫',name:'不能平躺的伞车',text:'4-5个月宝宝脊柱仍在发育中，<strong>推车靠背角度至少要能调到170°以上</strong>。不能平躺的伞车长时间乘坐可能对脊柱发育产生不利影响。'},
+   {icon:'🚫',name:'学步车/学步带',text:'这个阶段使用仍然偏早。<strong>先学爬再学走是正常的运动发育规律</strong>，跳过爬行阶段直接站走，对平衡感和身体协调性的发育都不太理想。'},
+   {icon:'🚫',name:'太软的爬行垫',text:'回弹性差的垫子在宝宝翻身脸朝下时存在<strong>窒息风险</strong>。购买时如果闻到刺鼻气味，说明甲酰胺可能超标，建议退换。'}
+ ]
+},
+{id:3,label:'6-9个月',
+ mustProducts:[
+  {name:'米粉',guide:'6个月之后宝宝体内的铁储备基本消耗完了，需要通过辅食来补充。第一口辅食推荐高铁米粉，铁含量建议选≥0.25mg/kJ的，纯大米成分的过敏风险最低，比较适合作为第一次尝试。',
+   compare:{headers:['选购要点','嘉宝有机米粉','地球最好','小皮大米粉'],recIndex:1,
+     stars:[5,4,3],
+     rows:[['铁含量','0.36mg/kJ ✓','0.30mg/kJ','0.28mg/kJ'],['有机认证','是 ✓','是 ✓','是 ✓'],['添加糖盐','无 ✓','无 ✓','无 ✓'],['过敏原','纯大米 ✓','纯大米','纯大米']],
+     priceRow:['价格','¥68/250g','¥89/227g','¥59/200g']},
+   recSummary:'<strong>嘉宝有机米粉</strong>铁含量在三款中最高，有机纯大米成分没有额外添加，克单价算下来也是最低的。作为第一口辅食综合表现比较均衡。',
+   cards:[{name:'嘉宝有机米粉',img:'🥣',tags:[{text:'铁含量最高',type:'green'},{text:'性价比优',type:'orange'},{text:'纯大米',type:'blue'}],featured:true},{name:'地球最好',img:'🥣',tags:[{text:'美国品牌',type:'blue'},{text:'偏贵',type:'pink'}],featured:false},{name:'小皮大米粉',img:'🥣',tags:[{text:'便宜',type:'orange'},{text:'铁含量低些',type:'pink'}],featured:false}]},
+  {name:'辅食碗勺',guide:'开始吃辅食之后需要专门的餐具。碗推荐选吸盘式的，不容易被宝宝拍翻。勺子选硅胶软头的不伤牙龈，短柄弯角的设计更方便小手抓握，有助于后期练习自主进食。',
+   compare:{headers:['选购要点','bbox叉勺碗套装','babycare','利其尔'],recIndex:1,
+     stars:[5,3,2],
+     rows:[['吸盘强度','强力吸盘 ✓','普通吸盘','无吸盘'],['勺头材质','硅胶软头 ✓','硅胶','PP硬勺'],['学握设计','短柄弯角 ✓','长柄','长柄'],['耐热消毒','可蒸煮 ✓','可蒸煮','可蒸煮']],
+     priceRow:['价格','¥128/套','¥89/套','¥69/套']},
+   recSummary:'<strong>bbox叉勺碗套装</strong>的吸盘吸力比较强，宝宝拍打不容易翻。硅胶软勺对牙龈比较友好，短柄弯角的设计方便小手抓握，适合作为学习自主吃饭的入门餐具。',
+   cards:[{name:'bbox叉勺碗套装',img:'🥄',tags:[{text:'强力吸盘',type:'green'},{text:'短柄易学握',type:'blue'},{text:'硅胶软头',type:'orange'}],featured:true},{name:'babycare',img:'🥄',tags:[{text:'曾购买品牌',type:'orange'},{text:'吸盘一般',type:'pink'}],featured:false},{name:'利其尔',img:'🥄',tags:[{text:'日本品牌',type:'blue'},{text:'无吸盘',type:'pink'}],featured:false}]},
+  {name:'学饮杯',guide:'6个月可以开始练习喝水了。推荐选带重力球的吸管杯，宝宝无论什么姿势都能吸到水。防漏设计的倒过来不会洒，Tritan材质轻便耐摔，比较适合小月龄使用。',
+   compare:{headers:['选购要点','bbox吸管杯','利其尔鸭嘴杯','膳魔师学饮杯'],recIndex:1,
+     stars:[5,3,4],
+     rows:[['杯嘴类型','加重吸管 ✓','鸭嘴','吸管'],['重力球','有 ✓','无','有'],['防漏','倒置不漏 ✓','微漏','不漏'],['容量','240ml ✓','200ml','350ml']],
+     priceRow:['价格','¥109','¥79','¥158']},
+   recSummary:'<strong>bbox吸管杯</strong>带重力球设计，宝宝躺着趴着都能吸到水，倒过来也不会漏。Tritan材质轻便且耐摔，使用周期比较长，从6个月可以一直用到2岁左右。',
+   cards:[{name:'bbox吸管杯',img:'🥤',tags:[{text:'重力球设计',type:'green'},{text:'防漏',type:'blue'},{text:'用到2岁',type:'orange'}],featured:true},{name:'利其尔鸭嘴杯',img:'🥤',tags:[{text:'过渡用',type:'blue'},{text:'便宜',type:'orange'}],featured:false},{name:'膳魔师学饮杯',img:'🥤',tags:[{text:'保温',type:'green'},{text:'偏贵偏重',type:'pink'}],featured:false}]}
+ ],
+ optProducts:[
+  {name:'指套牙刷',guide:'宝宝出牙之后建议开始口腔清洁，越早养成习惯越好。硅胶指套牙刷比较适合这个阶段，凸点设计可以轻柔清洁牙齿，同时按摩牙龈缓解出牙不适。',
+   compare:{headers:['选购要点','贝亲指套牙刷','NUK指套','小树苗指套'],recIndex:1,
+     stars:[5,3,3],
+     rows:[['刷头设计','极细凸点 ✓','平面','凸点'],['贴合度','3D贴合 ✓','普通','普通'],['收纳盒','有 ✓','无','有'],['材质','食品级硅胶 ✓','食品级','食品级']],
+     priceRow:['价格','¥35/2支','¥25/1支','¥29/2支']},
+   recSummary:'<strong>贝亲指套牙刷</strong>的凸点比较细密，清洁起来轻柔到位，3D贴合设计不容易有清洁死角。附带收纳盒外出携带方便，价格也比较合理。',
+   cards:[{name:'贝亲指套牙刷',img:'🪥',tags:[{text:'极细凸点',type:'green'},{text:'带收纳盒',type:'blue'}],featured:true},{name:'NUK指套',img:'🪥',tags:[{text:'最便宜',type:'orange'}],featured:false},{name:'小树苗指套',img:'🪥',tags:[{text:'有收纳盒',type:'blue'}],featured:false}]},
+  {name:'安全锁',guide:'会爬之后宝宝会对抽屉和柜门产生强烈好奇心。磁力锁安装后从外面看不出来，不影响家具美观，宝宝也无法自行打开，安全性比按压式的要高很多。',
+   compare:{headers:['选购要点','棒棒猪磁力锁','babycare','贝得力'],recIndex:1,
+     stars:[5,2,4],
+     rows:[['类型','磁力隐形 ✓','扣式','磁力'],['安装','免打孔3M贴 ✓','免打孔','免打孔'],['开锁难度','磁力钥匙 ✓','按压','磁力钥匙'],['数量','4把+1钥匙 ✓','6把','4把+1钥匙']],
+     priceRow:['价格','¥49','¥29','¥45']},
+   recSummary:'<strong>棒棒猪磁力锁</strong>安装后完全隐形，不影响家具外观。需要专用磁力钥匙才能打开，宝宝自己是无法操作的，安全性比扣式的高很多。免打孔3M贴安装，不会损伤柜体。',
+   cards:[{name:'棒棒猪磁力锁',img:'🔒',tags:[{text:'隐形美观',type:'green'},{text:'宝宝打不开',type:'blue'}],featured:true},{name:'babycare',img:'🔒',tags:[{text:'便宜',type:'orange'},{text:'按压式',type:'pink'}],featured:false},{name:'贝得力',img:'🔒',tags:[{text:'磁力',type:'green'}],featured:false}]},
+  {name:'绘本',guide:'6个月左右可以开始亲子共读了。这个月龄推荐选厚卡纸材质的，不容易被撕坏。带有推拉翻转机关的互动性更强，图大字少的内容更适合小月龄宝宝。',
+   compare:{headers:['选购要点','小熊很忙系列','猜猜我有多爱你','DK触摸书'],recIndex:1,
+     stars:[5,3,4],
+     rows:[['材质','硬纸板机关 ✓','精装','硬纸板触摸'],['互动性','推拉翻转 ✓','朗读为主','触摸感知'],['耐撕','厚卡纸 ✓','普通纸','厚卡纸'],['套数','全套16册 ✓','单本','全套4册']],
+     priceRow:['价格','¥12/本','¥35/本','¥39/本']},
+   recSummary:'<strong>小熊很忙</strong>系列是机关书，有推拉翻转等互动设计，宝宝参与度比较高。厚卡纸材质不容易被撕坏，全套16册单本才12块，作为亲子共读入门性价比很高。',
+   cards:[{name:'小熊很忙系列',img:'📚',tags:[{text:'互动机关',type:'green'},{text:'撕不烂',type:'blue'},{text:'性价比高',type:'orange'}],featured:true},{name:'猜猜我有多爱你',img:'📚',tags:[{text:'经典',type:'blue'}],featured:false},{name:'DK触摸书',img:'📚',tags:[{text:'触感丰富',type:'green'}],featured:false}]}
+ ],
+ avoidItems:[
+   {icon:'🚫',name:'加盐加糖的辅食',text:'1岁前宝宝的肾脏代谢能力有限，<strong>辅食中不建议添加盐、糖、酱油等调味品</strong>。天然食材本身的味道对宝宝来说已经足够丰富。'},
+   {icon:'🚫',name:'学步车',text:'<strong>先学爬再学走是正常的运动发育规律</strong>。学步车容易让宝宝用脚尖走路，长期使用可能影响足弓发育。美国儿科学会（AAP）已明确建议不要使用。'},
+   {icon:'🚫',name:'普通纸质绘本',text:'这个月龄的宝宝处于撕书阶段，普通纸质绘本<strong>容易被撕碎后放入口中</strong>，存在安全隐患。建议选择厚卡纸或硬纸板材质的。'},
+   {icon:'🚫',name:'蜂蜜及含蜂蜜食品',text:'1岁以下<strong>不可以食用蜂蜜</strong>。蜂蜜中可能含有肉毒杆菌芽孢，宝宝肠道菌群尚未成熟无法抵御，严重情况下可能危及生命。'}
+ ]
+}
+]};
+
+let currentMonth=3,currentStage=0,currentMainTab=0,currentSubTab=0;
+
+function init(){currentStage=MONTHS[currentMonth].stageIdx;renderTimeline();renderTopSection();renderShop();}
+
+function renderTimeline(){
+  const total=MONTHS.length,fillPct=total>1?(currentMonth/(total-1))*100:0;
+  let h=`<div class="tl-track"><div class="tl-line"></div><div class="tl-line-fill" style="width:${fillPct}%"></div>`;
+  MONTHS.forEach((m,i)=>{
+    let c='';if(i<currentMonth)c=' passed';if(i===currentMonth)c=' active';
+    h+=`<div class="tl-item${c}" onclick="selectMonth(${i})"><div class="tl-dot"></div><div class="tl-label">${m.label}</div></div>`;
+  });
+  h+=`</div>`;document.getElementById('timeline').innerHTML=h;
+}
+
+function selectMonth(i){currentMonth=i;currentStage=MONTHS[i].stageIdx;currentMainTab=0;currentSubTab=0;renderTimeline();renderTopSection();renderShop();}
+
+function renderTopSection(){
+  const m=MONTHS[currentMonth];
+  let h=`<div class="stage-card"><div class="stage-emoji">${m.emoji}</div><div class="stage-info"><div class="stage-name">${m.period}</div><div class="stage-sub">${m.sub}</div></div></div>`;
+  h+=`<div class="dev-tags">${m.tags.map(t=>`<span class="dev-tag">${t}</span>`).join('')}</div>`;
+  h+=`<div class="dev-list">`;
+  m.dev.forEach(d=>{h+=`<div class="dev-item"><span class="dev-icon">${d.icon}</span><div class="dev-text"><span class="dev-cat">${d.cat}：</span>${d.text}</div></div>`;});
+  h+=`</div>`;document.getElementById('topSection').innerHTML=h;
+}
+
+function renderShop(){
+  const tabs=['闭眼入清单','按需看情况','别花冤枉钱'];
+  let html=`<div class="main-tabs">`;
+  tabs.forEach((t,i)=>{html+=`<div class="main-tab${i===currentMainTab?' active':''}" onclick="switchMainTab(${i})">${t}</div>`;});
+  html+=`</div><div id="shopInner"></div>`;
+  document.getElementById('shopModule').innerHTML=html;
+  renderShopInner();
+}
+
+function switchMainTab(i){currentMainTab=i;currentSubTab=0;
+  document.querySelectorAll('.main-tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+  renderShopInner();
+}
+
+function renderShopInner(){
+  const stage=DATA.stages[currentStage];
+  if(currentMainTab===0){
+    renderProductList(stage.mustProducts);
+  }else if(currentMainTab===1){
+    renderProductList(stage.optProducts);
+  }else{
+    renderAvoid(stage.avoidItems);
+  }
+}
+
+function renderProductList(prods){
+  let html=`<div class="sub-tabs">${prods.map((p,i)=>`<div class="sub-tab${i===currentSubTab?' active':''}" onclick="switchSubTab(${i})">${p.name}</div>`).join('')}</div>`;
+  html+=`<div class="product-content" id="productContent"></div>`;
+  document.getElementById('shopInner').innerHTML=html;
+  renderProduct(prods[currentSubTab]);
+}
+
+function switchSubTab(idx){
+  currentSubTab=idx;
+  document.querySelectorAll('.sub-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  const stage=DATA.stages[currentStage];
+  const prods=currentMainTab===0?stage.mustProducts:stage.optProducts;
+  renderProduct(prods[idx]);
+}
+
+function renderProduct(p){
+  if(!p){document.getElementById('productContent').innerHTML='';return;}
+  let h='';
+
+  h+=`<div class="shop-point">${p.guide}</div>`;
+
+  const {compare}=p;
+  h+=`<div class="compare-wrap"><table class="compare-table"><thead><tr>`;
+  compare.headers.forEach((hd,i)=>{
+    if(i===0) h+=`<th>${hd}</th>`;
+    else if(i===compare.recIndex) h+=`<th class="col-rec-header">${hd}<span class="ai-badge">AI推荐</span></th>`;
+    else h+=`<th>${hd}</th>`;
+  });
+  h+=`</tr></thead><tbody>`;
+
+  // Star rating row
+  h+=`<tr class="star-row"><td class="col-name" style="color:var(--gold);font-weight:600">推荐指数</td>`;
+  compare.stars.forEach((s,si)=>{
+    const stars='★'.repeat(s)+'☆'.repeat(5-s);
+    h+=`<td class="${si===compare.recIndex-1?'col-rec':''}">${stars}</td>`;
+  });
+  h+=`</tr>`;
+
+  compare.rows.forEach(row=>{
+    h+=`<tr>`;
+    row.forEach((cell,ci)=>{
+      if(ci===0) h+=`<td class="col-name">${cell}</td>`;
+      else if(ci===compare.recIndex) h+=`<td class="col-rec win">${cell}</td>`;
+      else h+=`<td>${cell}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  if(compare.priceRow){
+    h+=`<tr class="row-price">`;
+    compare.priceRow.forEach((cell,ci)=>{
+      if(ci===0) h+=`<td class="col-name">${cell}</td>`;
+      else if(ci===compare.recIndex) h+=`<td class="col-rec">${cell}</td>`;
+      else h+=`<td>${cell}</td>`;
+    });
+    h+=`</tr>`;
+  }
+  h+=`</tbody></table></div>`;
+
+  h+=`<div class="rec-summary">${p.recSummary}</div>`;
+
+  h+=`<div class="products-scroll">`;
+  p.cards.forEach(card=>{
+    h+=`<div class="p-card${card.featured?' featured':''}">
+      ${card.featured?'<div class="p-card-badge">AI推荐</div>':''}
+      <div class="p-card-img">${card.img}</div>
+      <div class="p-card-name">${card.name}</div>
+      <div class="p-card-tags">${card.tags.map(t=>`<span class="p-tag ${t.type}">${t.text}</span>`).join('')}</div>
+      <button class="p-card-buy">${card.featured?'去购买':'去看看'}</button>
+    </div>`;
+  });
+  h+=`</div>`;
+
+  document.getElementById('productContent').innerHTML=h;
+}
+
+function renderAvoid(items){
+  let html=`<div class="avoid-section">`;
+  items.forEach(item=>{
+    html+=`<div class="avoid-card">
+      <div class="avoid-card-header"><span class="avoid-card-icon">${item.icon}</span><span class="avoid-card-name">${item.name}</span></div>
+      <div class="avoid-card-text">${item.text}</div>
+    </div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('shopInner').innerHTML=html;
+}
+
+init();
+</script>
+</body>
+</html>
